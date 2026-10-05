@@ -1,0 +1,2377 @@
+/* ============================================================================
+   Roombase — building directory
+   ----------------------------------------------------------------------------
+   The app is about rooms in a building, so it borrows the graphic language of
+   architectural drawings and door signage: a drafting-sheet ground, hairline
+   rules, engineered radii, and a colour-coded keyplate for every room.
+
+   Light theme is vellum. Dark theme is a cyanotype blueprint.
+
+   One rule runs through the whole file: every *quantity* — a time, a duration,
+   a seat count, a room code, a date — is set in the mono face, so measured
+   things look measured and prose stays prose.
+   ========================================================================== */
+
+/* ---------- Design tokens ---------- */
+:root {
+  --bg: #e6eaee;
+  --bg-grid: rgba(28, 75, 115, 0.055);
+  --surface: #fdfdfc;
+  --surface-alt: #f1f4f7;
+  --border: #d2dae2;
+  --border-strong: #b6c3cf;
+
+  --text: #101f2c;
+  --text-muted: #57697a;
+  --text-faint: #8496a5;
+
+  --sidebar-bg: #0d1f31;
+  --sidebar-text: #92a8bd;
+  --sidebar-text-active: #ffffff;
+  --sidebar-active-bg: #1a3b57;
+  --sidebar-border: #1a3049;
+
+  --primary: #1c4b73;
+  --primary-hover: #13385a;
+  --primary-soft: #dde8f1;
+  --primary-contrast: #ffffff;
+
+  --danger: #b03a2b;
+  --danger-soft: #f7e3df;
+  --danger-contrast: #fff;
+  --success: #1c7a5b;
+  --success-soft: #d9eee6;
+  --warning: #9c6c15;
+  --warning-soft: #f7ecd6;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-sm: 0 1px 2px rgba(16, 31, 44, 0.07);
+  --shadow-md: 0 4px 16px rgba(16, 31, 44, 0.09);
+  --shadow-lg: 0 18px 44px rgba(16, 31, 44, 0.20);
+
+  --font-display: "Archivo", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #08192a;
+  --bg-grid: rgba(125, 185, 235, 0.075);
+  --surface: #0e2740;
+  --surface-alt: #14324e;
+  --border: #1e4568;
+  --border-strong: #2c5c85;
+
+  --text: #dfeaf5;
+  --text-muted: #93aec7;
+  --text-faint: #6b8aa6;
+
+  --sidebar-bg: #050f1c;
+  --sidebar-text: #7c9bb8;
+  --sidebar-text-active: #ffffff;
+  --sidebar-active-bg: #123049;
+  --sidebar-border: #12293f;
+
+  --primary: #5aa2dd;
+  --primary-hover: #7cb8e8;
+  --primary-soft: #12314c;
+  --primary-contrast: #06121f;
+
+  --danger: #ef8377;
+  --danger-soft: #3a1d1a;
+  --danger-contrast: #2a0f0b;
+  --success: #3fc99b;
+  --success-soft: #0d3730;
+  --warning: #e0aa46;
+  --warning-soft: #3a2d14;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+/* The drafting sheet. Two hairline grids over the flat ground — the surface
+   every room in the building is drawn on. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Every measured value shares one face, so quantities read as quantities. */
+.stat-value, .cal-hour-label, .keyplate-code, .date-chip, .person-stat-value,
+.room-capacity, .booking-meta, .approval-meta, .mini-meta, .cb-meta,
+.avail-headline, .nav-badge, .person-handle, .amenity-tag,
+.people-summary, .room-preview-text span, .duration-quick button {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- App shell ---------- */
+.app {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 232px 1fr;
+  min-height: 100%;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  padding: 1.4rem 0.9rem 1.1rem;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0 0.35rem;
+  margin-bottom: 1.9rem;
+}
+
+/* The brand mark is a keyplate too — the building's own door tag. */
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--sidebar-text-active);
+  color: var(--sidebar-bg);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+  color: var(--sidebar-text-active);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.58rem 0.7rem;
+  border: none;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: none;
+  color: var(--sidebar-text);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.nav-item:hover {
+  background: var(--sidebar-active-bg);
+  color: var(--sidebar-text-active);
+}
+
+/* The active rule is a drawn edge, not a filled pill. */
+.nav-item.active {
+  background: var(--sidebar-active-bg);
+  border-left-color: var(--sidebar-text-active);
+  color: var(--sidebar-text-active);
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--sidebar-border);
+}
+
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--sidebar-text);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.theme-toggle:hover {
+  background: var(--sidebar-active-bg);
+  color: var(--sidebar-text-active);
+}
+
+.icon-moon { display: none; }
+:root[data-theme="dark"] .icon-sun { display: none; }
+:root[data-theme="dark"] .icon-moon { display: block; }
+
+/* ---------- Main / topbar ---------- */
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding: 1.9rem 2.2rem 1.2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-title h1 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.topbar-title p {
+  margin: 0.28rem 0 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* A button now, not a div: it opens account settings. Everything below the
+   cursor rule is undoing the UA button styling so it still looks like a chip. */
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.32rem 0.75rem 0.32rem 0.32rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.user-chip:hover { border-color: var(--border-strong); background: var(--surface-alt); }
+
+/* ---------- Account dialog ---------- */
+.account-identity {
+  margin: 0 0 1.15rem;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+.account-identity strong { color: var(--text); }
+
+.account-role {
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.account-heading {
+  margin: 0 0 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.account-section {
+  padding: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.account-section .field-hint { margin: 0 0 0.9rem; }
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--primary-contrast);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.user-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.user-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.user-role {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+body.is-admin .user-role { color: var(--primary); }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.52rem 0.95rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.btn svg { width: 16px; height: 16px; }
+
+.btn.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-contrast);
+}
+.btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+.btn.ghost {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.btn.ghost:hover { background: var(--surface-alt); }
+
+/* Solid danger, for the confirm button of a destructive dialog. Reserved for
+   the action itself — the buttons that merely open the dialog stay outlined. */
+.btn.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--danger-contrast);
+}
+.btn.danger:hover { filter: brightness(1.08); }
+
+.btn.danger-outline,
+.btn.ghost.danger {
+  background: none;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.btn.danger-outline:hover,
+.btn.ghost.danger:hover { background: var(--danger-soft); }
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.icon-btn:hover {
+  background: var(--surface-alt);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.link-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.link-btn:hover { text-decoration: underline; }
+
+.action-spacer { flex: 1; }
+
+/* ---------- View container ---------- */
+.view-container { padding: 1.5rem 2.2rem 3rem; }
+.view { display: none; animation: fadeIn 0.18s ease; }
+.view.active { display: block; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1.15rem 1.25rem 1.25rem;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.95rem;
+}
+
+/* Section headings read as drawing labels: small, spaced, uppercase. */
+.panel-head h2 {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ---------- The keyplate ----------
+   The signature element: a room's door tag. A colour bar, its icon, and its
+   code in mono. It is how a room is identified everywhere in the app. */
+.keyplate {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.5rem 0.3rem 0.4rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--plate, var(--primary));
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+}
+
+.keyplate-code {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+/* ---------- Dashboard ---------- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.4rem;
+}
+
+.stat-card {
+  position: relative;
+  padding: 1.1rem 1.15rem 1.15rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.stat-card .stat-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.stat-card .stat-value {
+  margin-top: 0.45rem;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.stat-card .stat-sub {
+  margin-top: 0.4rem;
+  font-size: 0.76rem;
+  color: var(--text-faint);
+}
+
+.stat-card .stat-icon {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+}
+
+.stat-icon svg { width: 17px; height: 17px; }
+
+.stat-icon.violet { background: var(--primary-soft); color: var(--primary); }
+.stat-icon.green { background: var(--success-soft); color: var(--success); }
+.stat-icon.amber { background: var(--warning-soft); color: var(--warning); }
+.stat-icon.blue { background: var(--primary-soft); color: var(--primary); }
+
+.stat-card.attention { border-color: var(--warning); }
+.stat-card.attention::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--warning);
+}
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 1000px) {
+  .dash-grid { grid-template-columns: 1fr; }
+}
+
+/* ---------- Room availability ----------
+   Each room gets the whole working day as a bar, so "busy" and "busy until 9pm"
+   stop looking the same. The words say what changes next; the bar says when. */
+.room-avail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 0.5rem;
+}
+
+.avail-summary {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+.avail-summary strong { color: var(--success); font-weight: 600; }
+
+.avail-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  transition: border-color 0.15s ease;
+}
+
+.avail-row:hover { border-color: var(--border-strong); }
+.avail-closed { background: var(--surface-alt); border-style: dashed; opacity: 0.72; }
+
+.avail-plate {
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--plate, var(--primary));
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.avail-body { flex: 1; min-width: 0; }
+
+.avail-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.avail-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avail-headline {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.7rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.avail-free .avail-headline { color: var(--success); }
+.avail-busy .avail-headline { color: var(--danger); }
+.avail-closed .avail-headline { color: var(--text-faint); }
+
+.avail-detail {
+  margin-top: 0.3rem;
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- The day bar ---------- */
+.daybar {
+  position: relative;
+  height: 7px;
+  margin-top: 0.45rem;
+  border-radius: 2px;
+  background: var(--surface-alt);
+  box-shadow: inset 0 0 0 1px var(--border);
+  overflow: hidden;
+}
+
+.daybar-block {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 1px;
+}
+
+.daybar-block.booking { background: var(--primary); opacity: 0.75; }
+
+/* Classes are hatched here too, matching how they read in the calendar. */
+.daybar-block.class {
+  background-color: var(--text-faint);
+  background-image: repeating-linear-gradient(
+    -45deg, transparent 0 2px, rgba(255, 255, 255, 0.45) 2px 4px);
+  opacity: 0.7;
+}
+
+.daybar-now {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--danger);
+  border-radius: 1px;
+}
+
+.avail-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.68rem;
+  color: var(--text-faint);
+}
+
+.avail-legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.avail-legend .lg-span { margin-left: auto; font-family: var(--font-mono); }
+
+.lg-swatch {
+  width: 10px;
+  height: 7px;
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+.lg-swatch.booking { background: var(--primary); opacity: 0.75; }
+.lg-swatch.class {
+  background-color: var(--text-faint);
+  background-image: repeating-linear-gradient(
+    -45deg, transparent 0 2px, rgba(255, 255, 255, 0.45) 2px 4px);
+}
+.lg-swatch.now { width: 2px; height: 10px; background: var(--danger); }
+.mini-list { display: flex; flex-direction: column; gap: 0.45rem; }
+
+.mini-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.15rem;
+  border-bottom: 1px solid var(--border);
+}
+.mini-item:last-child { border-bottom: none; }
+
+.mini-item .swatch {
+  width: 3px;
+  align-self: stretch;
+  min-height: 26px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.mini-item .mini-info { flex: 1; min-width: 0; }
+
+.mini-item .mini-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.mini-item .mini-meta {
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  color: var(--text-faint);
+}
+
+.empty-state {
+  margin: 0;
+  padding: 2rem 1rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-faint);
+}
+
+/* ---------- Calendar ----------
+   Drawn as a section through the day: a measured time ruler on the left,
+   one column per room, hairline rules for each hour. */
+.calendar-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.day-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.day-nav input[type="date"] {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.calendar-scroll {
+  /* Vertical too: the grid holds all 24 hours while the box is only as tall as
+   * the working day, so hours outside it are scrolled to, never dropped.
+   * max-height is set by renderCalendar, which knows the hour height. */
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.calendar-grid {
+  display: grid;
+  min-width: 760px;
+}
+
+.cal-corner, .cal-room-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.7rem 0.75rem;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.cal-corner { border-right: 1px solid var(--border); }
+
+.cal-room-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Square, not round — it is a plate, matching the keyplate language. */
+.cal-room-head .room-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.cal-time-col {
+  position: relative;
+  border-right: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.cal-hour-label {
+  position: absolute;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  font-size: 0.66rem;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.cal-room-col {
+  position: relative;
+  border-right: 1px solid var(--border);
+  cursor: copy;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--border) 0 1px,
+    transparent 1px var(--hour-h, 56px));
+}
+
+.cal-block {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  padding: 0.3rem 0.45rem;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: filter 0.14s ease;
+}
+
+.cal-block:hover { filter: brightness(1.1); }
+.cal-block .cb-title {
+  display: block;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-block .cb-meta { opacity: 0.88; font-size: 0.66rem; }
+
+/* A pending block is hatched, the way an unbuilt element is hatched on a plan. */
+.cal-block.pending {
+  opacity: 0.8;
+  background-image: repeating-linear-gradient(
+    135deg, rgba(255, 255, 255, 0.3) 0 5px, transparent 5px 10px);
+  border: 1px dashed rgba(255, 255, 255, 0.75);
+}
+
+.cal-now-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--danger);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.cal-now-line::before {
+  content: "";
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--danger);
+}
+
+/* ---------- Toolbars & search ---------- */
+.rooms-toolbar, .list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 220px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.search-box:focus-within { border-color: var(--primary); }
+.search-box svg { color: var(--text-faint); width: 16px; height: 16px; }
+
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0;
+  border: none;
+  background: none;
+  outline: none;
+  font-size: 0.85rem;
+}
+
+.rooms-toolbar select,
+.list-toolbar select,
+.list-toolbar input[type="date"] {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 0.82rem;
+}
+
+.list-toolbar input[type="date"] { font-family: var(--font-mono); }
+
+.mine-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+/* ---------- Rooms ---------- */
+.room-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
+  gap: 0.9rem;
+}
+
+.room-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1.05rem 1.1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.room-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.room-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+/* The room's own door tag. Codes vary in length — confA, hsb-211 — so the
+   plate sizes to its code rather than forcing it into a square. */
+.room-plate {
+  display: grid;
+  place-items: center;
+  min-width: 38px;
+  padding: 0.5rem 0.5rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--plate, var(--primary));
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.room-card h3 { margin: 0; font-size: 0.98rem; }
+.room-card .room-floor {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.room-card .room-status {
+  margin-left: auto;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.room-status.free { background: var(--success-soft); color: var(--success); }
+.room-status.busy { background: var(--danger-soft); color: var(--danger); }
+
+.room-capacity {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.room-capacity svg { width: 15px; height: 15px; }
+
+.amenity-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  min-height: 1.4rem;
+}
+
+.amenity-tag {
+  padding: 0.16rem 0.42rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.room-card-actions {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: auto;
+}
+
+.room-card-actions .book-btn { flex: 1; justify-content: center; }
+.room-card-actions .edit-room-btn { flex-shrink: 0; }
+
+/* ---------- Tabs ---------- */
+.tabs {
+  display: inline-flex;
+  gap: 0.15rem;
+  margin-bottom: 1.1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  padding: 0.5rem 0.95rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* ---------- Bookings list ---------- */
+.bookings-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.booking-card {
+  display: flex;
+  align-items: stretch;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color 0.14s ease;
+}
+
+.booking-card:hover { border-color: var(--border-strong); }
+
+.booking-card .swatch {
+  width: 3px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.booking-info { flex: 1; min-width: 0; }
+
+.booking-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.booking-title-row strong { font-size: 0.9rem; font-weight: 600; }
+
+.status-pill {
+  padding: 0.14rem 0.42rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status-pill.ongoing { background: var(--success-soft); color: var(--success); }
+.status-pill.upcoming { background: var(--primary-soft); color: var(--primary); }
+.status-pill.past {
+  background: var(--surface-alt);
+  color: var(--text-faint);
+  border: 1px solid var(--border);
+}
+.status-pill.pending { background: var(--warning-soft); color: var(--warning); }
+.status-pill.approved { background: var(--success-soft); color: var(--success); }
+.status-pill.rejected { background: var(--danger-soft); color: var(--danger); }
+
+.recurring-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.68rem;
+  color: var(--text-faint);
+}
+.recurring-badge svg { width: 12px; height: 12px; }
+
+.booking-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  margin-top: 0.3rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.booking-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.booking-actions .icon-btn { width: 30px; height: 30px; }
+.booking-actions .icon-btn svg { width: 15px; height: 15px; }
+.booking-actions .cancel-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+.booking-card.pending { border-left: 3px solid var(--warning); }
+.booking-card.rejected { border-left: 3px solid var(--danger); opacity: 0.8; }
+
+.decision-note {
+  margin-top: 0.4rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  font-size: 0.75rem;
+  color: var(--danger);
+}
+
+/* ---------- Grouped booking lists ----------
+   A recurring series arrived as one card per date, so a weekly meeting alone
+   filled the screen. It is one entry now, opened on demand. Day headings break
+   the rest into something scannable. */
+.day-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 1.1rem 0 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.day-heading:first-child { margin-top: 0; }
+.day-rule { flex: 1; height: 1px; background: var(--border); }
+
+.list-count {
+  margin: 0 0 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-faint);
+}
+
+.series-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+/* The head is a booking card that has given up its own border to the wrapper. */
+.series-card .series-head {
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+.series-next {
+  margin-top: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.series-toggle {
+  padding: 0.32rem 0.6rem;
+  font-size: 0.74rem;
+}
+
+.series-dates {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.15rem 0.75rem 0.75rem;
+  border-top: 1px dashed var(--border);
+  background: var(--surface-alt);
+}
+
+/* Occurrences are indented under their series and set quieter than a
+   standalone booking, so the series stays the thing being read. */
+.booking-occurrence {
+  padding: 0.5rem 0.6rem;
+  background: var(--surface);
+  border-color: var(--border);
+}
+.booking-occurrence .booking-title-row strong { font-size: 0.82rem; font-weight: 500; }
+
+/* ---------- People (admin) ---------- */
+.people-intro, .approval-intro {
+  margin-bottom: 1.1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.people-intro p, .approval-intro p { margin: 0; }
+.approval-intro strong { color: var(--text); }
+
+.people-summary {
+  font-size: 0.74rem;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.people-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.person-row {
+  display: grid;
+  grid-template-columns: 34px minmax(140px, 1.6fr) auto 80px 110px auto;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-md);
+  transition: border-color 0.14s ease;
+}
+
+.person-row:hover { border-color: var(--border-strong); }
+
+/* An administrator is marked on the edge, the way a keyed door is marked. */
+.person-row.is-admin { border-left-color: var(--primary); }
+
+.person-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.person-row.is-admin .person-avatar {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.person-identity { min-width: 0; }
+
+.person-name {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.you-tag {
+  padding: 0.08rem 0.32rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
+.person-handle {
+  margin-top: 0.12rem;
+  font-size: 0.72rem;
+  color: var(--text-faint);
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.24rem 0.55rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.role-pill svg { width: 13px; height: 13px; }
+.role-pill.admin { background: var(--primary-soft); color: var(--primary); }
+.role-pill.member {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.person-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  line-height: 1.2;
+}
+
+.person-stat-value {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.person-stat-label {
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.person-action { display: flex; justify-content: flex-end; }
+.person-action .role-btn { font-size: 0.78rem; padding: 0.45rem 0.8rem; }
+
+@media (max-width: 940px) {
+  .person-row {
+    grid-template-columns: 34px 1fr auto;
+    grid-template-areas:
+      "avatar identity role"
+      "stats  stats    action";
+    row-gap: 0.7rem;
+  }
+  .person-avatar { grid-area: avatar; }
+  .person-identity { grid-area: identity; }
+  .role-pill { grid-area: role; }
+  .person-stat:nth-of-type(1) { grid-area: stats; }
+  .person-stat:nth-of-type(2) { display: none; }
+  .person-action { grid-area: action; }
+}
+
+/* ---------- Approvals ---------- */
+.approvals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1.6rem;
+}
+
+.approval-card {
+  display: flex;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius-md);
+}
+
+.approval-card .swatch {
+  width: 3px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.approval-body { flex: 1; min-width: 0; }
+
+.approval-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.approval-head strong { font-size: 0.93rem; }
+
+.reason-pill {
+  padding: 0.16rem 0.45rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.reason-pill.long { background: var(--warning-soft); color: var(--warning); }
+.reason-pill.recurring { background: var(--primary-soft); color: var(--primary); }
+
+.approval-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  margin-top: 0.35rem;
+  font-size: 0.73rem;
+  color: var(--text-muted);
+}
+
+.approval-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+  margin-top: 0.6rem;
+}
+
+.date-chip {
+  padding: 0.16rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.approval-notes {
+  margin-top: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.approval-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+.decision-note-input {
+  flex: 1;
+  min-width: 180px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  font-size: 0.8rem;
+  outline: none;
+}
+.decision-note-input:focus { border-color: var(--primary); }
+
+.decided-panel { margin-top: 0.5rem; }
+
+/* ---------- Modal ---------- */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 3rem 1rem;
+  overflow-y: auto;
+  background: rgba(8, 20, 33, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+.modal-overlay.open { display: flex; animation: overlayIn 0.14s ease; }
+
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  width: 100%;
+  max-width: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.18s ease;
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-head h2 { margin: 0; font-size: 1.05rem; }
+
+.modal form { padding: 1.25rem; }
+
+.modal label {
+  display: block;
+  margin: 0.95rem 0 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.modal label:first-of-type { margin-top: 0; }
+
+.modal input[type="text"],
+.modal input[type="password"],
+.modal input[type="date"],
+.modal input[type="time"],
+.modal input[type="number"],
+.modal select,
+.modal textarea {
+  width: 100%;
+  padding: 0.58rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  font-size: 0.86rem;
+  outline: none;
+  transition: border-color 0.14s ease;
+}
+
+.modal input[type="date"],
+.modal input[type="time"],
+.modal input[type="number"] { font-family: var(--font-mono); }
+
+.modal input:focus, .modal select:focus, .modal textarea:focus {
+  border-color: var(--primary);
+}
+
+.modal input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.modal input[type="color"] {
+  width: 100%;
+  height: 40px;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  cursor: pointer;
+}
+
+.modal textarea { resize: vertical; }
+
+.optional { font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--text-faint); }
+
+.field-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--text-faint);
+}
+.field-hint.warning { color: var(--warning); }
+
+.time-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+}
+
+.duration-quick {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.duration-quick button {
+  flex: 1;
+  padding: 0.35rem 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.duration-quick button:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.room-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 1.1rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+}
+
+.room-preview-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.room-preview-text strong { font-size: 0.86rem; }
+.room-preview-text span { font-size: 0.72rem; color: var(--text-faint); }
+
+.approval-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--warning);
+}
+.approval-notice svg { width: 15px; height: 15px; margin-top: 1px; }
+
+.error {
+  margin: 0.8rem 0 0;
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+.error:empty { margin: 0; }
+
+/* Actions sit right. The room form puts a spacer before Cancel, which pushes
+   its Delete button to the opposite edge — no competing margin rules needed. */
+/* ---------- Confirmation dialogs ---------- */
+/* Narrower than a form modal: these hold a question and two or three buttons,
+   and a 560px-wide dialog to ask "delete this room?" reads as a mistake. */
+.confirm-modal,
+.account-modal {
+  max-width: 27rem;
+}
+
+.confirm-body {
+  padding: 1.15rem 1.25rem 0;
+}
+
+.confirm-body p {
+  margin: 0 0 0.6rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+.confirm-body p:first-child { color: var(--text); }
+.confirm-body p:last-child { margin-bottom: 0; }
+
+.confirm-modal .form-actions {
+  margin: 1.15rem 0 0;
+  padding: 1.1rem 1.25rem;
+}
+
+/* Three answers do not fit the "cancel right, confirm rightmost" convention,
+   so the way out is pushed to the far left and the real choices group right. */
+.choice-actions { flex-wrap: wrap; }
+.choice-actions [data-choice=""] { margin-right: auto; }
+
+@media (max-width: 460px) {
+  .choice-actions { flex-direction: column-reverse; align-items: stretch; }
+  .choice-actions .btn { justify-content: center; }
+  .choice-actions [data-choice=""] { margin-right: 0; }
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.3rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- Toasts ---------- */
+.toast-stack {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.toast {
+  min-width: 240px;
+  max-width: 360px;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--text-faint);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  font-size: 0.82rem;
+  transition: opacity 0.2s ease;
+  animation: toastIn 0.2s ease;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.toast.success { border-left-color: var(--success); }
+.toast.error { border-left-color: var(--danger); }
+.toast.warning { border-left-color: var(--warning); }
+
+/* ---------- Sidebar badge ---------- */
+.nav-badge {
+  margin-left: auto;
+  min-width: 19px;
+  padding: 0.05rem 0.3rem;
+  border-radius: var(--radius-sm);
+  background: var(--warning);
+  color: #1a1206;
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* ---------- Class timetable ----------
+   A class is the building's fixed programme, so it is drawn the way a fixed
+   element is drawn on a plan: hatched, recessive, underneath everything that
+   is still being decided. It is scenery for the day, never an entry to act on. */
+.section-note {
+  margin: 0 0 1.1rem;
+  padding: 0.65rem 0.8rem;
+  border-left: 2px solid var(--border-strong);
+  background: var(--surface-alt);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.class-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+.class-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-md);
+}
+
+.class-row.class-past { border-left-color: var(--text-faint); opacity: 0.6; }
+.class-row.class-upcoming { border-left-color: var(--warning); }
+
+.class-main { min-width: 0; }
+
+.class-title-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+}
+
+.class-term-tag {
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.class-term-tag.past { background: var(--surface-alt); color: var(--text-faint); }
+.class-term-tag.upcoming { background: var(--warning-soft); color: var(--warning); }
+
+.class-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.class-instructor::before { content: "· "; color: var(--text-faint); }
+.class-missing-room { font-style: italic; color: var(--danger); }
+
+.class-when { text-align: right; }
+
+.class-days { display: flex; gap: 2px; justify-content: flex-end; }
+
+/* Seven fixed cells, so the shape of a week is readable at a glance and every
+   row's days line up with every other row's. */
+.class-day {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--text-faint);
+}
+
+.class-day.on { background: var(--primary); color: var(--primary-contrast); }
+
+.class-time {
+  margin-top: 0.3rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+.class-term { text-align: right; }
+
+.class-term-dates {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.class-meetings {
+  margin-top: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--text-faint);
+}
+
+/* The class's week, one line per meeting, since the hours differ by day. */
+.class-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem 0.45rem;
+  margin-top: 0.4rem;
+}
+
+.class-slot {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.71rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.class-slot b {
+  margin-right: 0.3rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ---------- Meeting slot editor ---------- */
+.slot-editor { display: flex; flex-direction: column; gap: 0.4rem; }
+
+.slot-row {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr auto 1fr auto;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.modal .slot-row select,
+.modal .slot-row input[type="time"] {
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  outline: none;
+}
+
+.modal .slot-row select:focus,
+.modal .slot-row input[type="time"]:focus { border-color: var(--primary); }
+
+.slot-dash { color: var(--text-faint); text-align: center; }
+
+.modal .slot-row .slot-remove {
+  width: 30px;
+  height: 30px;
+  color: var(--text-faint);
+}
+.modal .slot-row .slot-remove:hover { color: var(--danger); border-color: var(--danger); }
+.slot-row .slot-remove svg { width: 14px; height: 14px; }
+
+.modal .slot-add {
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.78rem;
+}
+.modal .slot-add svg { width: 14px; height: 14px; }
+
+/* ---------- Class bands in the calendar ----------
+   Hatched and set behind the booking blocks: present, clearly fixed, and never
+   competing with the bookings people actually click. */
+.cal-class-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  overflow: hidden;
+  padding: 0.2rem 0.35rem;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+  background-color: var(--surface-alt);
+  background-image: repeating-linear-gradient(
+    -45deg, transparent 0 5px, var(--bg-grid) 5px 6px);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.cband-title {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.cband-who {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--text-faint);
+}
+
+/* The booking blocks sit above the class layer. */
+.cal-block { z-index: 1; }
+
+.class-notice {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+@media (max-width: 860px) {
+  .class-row { grid-template-columns: 1fr auto; row-gap: 0.7rem; }
+  .class-term { grid-column: 1 / -1; text-align: left; }
+  .class-term-dates, .class-meetings { display: inline; margin-right: 0.5rem; }
+}
+
+/* ---------- Out of service ----------
+   A closed room is not deleted, it is struck from the schedule — so it is
+   drawn the way a superseded element is drawn on a revised sheet: still
+   present, hatched over, clearly not in the current issue. */
+.room-card-closed {
+  background: var(--surface-alt);
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.room-card-closed .room-plate,
+.room-card-closed .amenity-tags,
+.room-card-closed .room-capacity { opacity: 0.5; }
+
+.room-card-closed h3 { color: var(--text-muted); }
+
+.room-status.closed {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.cal-room-head-closed { color: var(--text-faint); }
+
+.cal-closed-tag {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.3rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+/* Hatching over the column says "not in service" without hiding the bookings
+   already standing inside it. */
+.cal-room-col-closed {
+  cursor: not-allowed;
+  background-image: repeating-linear-gradient(
+    45deg, transparent 0 6px, var(--bg-grid) 6px 7px);
+}
+
+/* Greyed out while "full day" owns the times, so the fixed hours read as a
+   consequence of the checkbox rather than as a broken field. */
+.time-row input:disabled,
+.duration-quick button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* The room form's switch, reused by the booking form's full-day option. */
+.modal .check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin: 1.1rem 0 0;
+  padding: 0.8rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  cursor: pointer;
+  /* Overrides the uppercase label styling the modal gives every other label. */
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+
+.modal .check-row input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0.12rem 0 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.modal .check-row strong { display: block; font-weight: 600; }
+
+.check-hint {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--text-faint);
+}
+
+/* ---------- Auth (login / register) ----------
+   The sign-in page is the front door, so it is drawn as the building's title
+   block: the blueprint panel carries the name and the claim, the vellum card
+   carries the form. Both sit on the same drafting sheet as the app itself. */
+.auth-body {
+  display: grid;
+  place-items: center;
+  padding: 2rem 1.25rem;
+}
+
+.auth-wrap {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  align-items: stretch;
+  width: 100%;
+  max-width: 880px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+/* The pitch panel is the sidebar's material, so the app is recognisable
+   before you are even inside it. */
+.auth-pitch {
+  display: flex;
+  flex-direction: column;
+  padding: 2.4rem 2.2rem;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  border-right: 1px solid var(--sidebar-border);
+}
+
+.auth-pitch .brand { margin-bottom: 2.4rem; padding: 0; }
+
+.auth-pitch h1 {
+  margin: 0 0 0.75rem;
+  font-size: 1.75rem;
+  line-height: 1.15;
+  color: var(--sidebar-text-active);
+}
+
+.auth-pitch > p {
+  margin: 0 0 1.9rem;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  max-width: 34ch;
+}
+
+.auth-points {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin: auto 0 0;
+  padding: 1.4rem 0 0;
+  list-style: none;
+  border-top: 1px solid var(--sidebar-border);
+}
+
+.auth-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* A survey dot: the mark a drawing uses for a fixed point. */
+.ap-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 0.42rem;
+  border-radius: 50%;
+  background: none;
+  box-shadow: 0 0 0 1px var(--sidebar-text-active) inset;
+  flex-shrink: 0;
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  padding: 2.2rem 2rem;
+  background: var(--surface);
+}
+
+.auth-tabs {
+  display: inline-flex;
+  gap: 0.15rem;
+  margin-bottom: 1.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.auth-tab {
+  padding: 0.5rem 0.9rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.auth-tab:hover { color: var(--text); }
+.auth-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+/* Field styling matches the modal forms — one form language across the app. */
+.auth-card label {
+  display: block;
+  margin: 1rem 0 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.auth-card label:first-of-type { margin-top: 0; }
+#displayNameField:not(.hidden) + label { margin-top: 1rem; }
+
+.auth-card input[type="text"],
+.auth-card input[type="password"] {
+  width: 100%;
+  padding: 0.58rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  font-size: 0.86rem;
+  outline: none;
+  transition: border-color 0.14s ease;
+}
+
+.auth-card input:focus { border-color: var(--primary); }
+
+.auth-card #displayNameField label { margin-top: 0; }
+
+.auth-submit {
+  justify-content: center;
+  width: 100%;
+  margin-top: 1.4rem;
+  padding: 0.68rem 1rem;
+  font-size: 0.88rem;
+}
+
+.auth-foot {
+  margin: 1.1rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 780px) {
+  .auth-wrap { grid-template-columns: 1fr; max-width: 440px; }
+  .auth-pitch { padding: 1.8rem 1.6rem; border-right: none; border-bottom: 1px solid var(--sidebar-border); }
+  .auth-pitch .brand { margin-bottom: 1.4rem; }
+  .auth-pitch h1 { font-size: 1.45rem; }
+  .auth-pitch > p { margin-bottom: 0; }
+  .auth-points { display: none; }
+  .auth-card { padding: 1.7rem 1.6rem; }
+}
+
+/* ---------- Utility ---------- */
+.hidden { display: none !important; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 860px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar {
+    position: relative;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    padding: 0.7rem 1rem;
+    /* A grid item defaults to min-width:auto, which lets the row of nav
+       buttons push the sidebar wider than the viewport — overflow-x:auto
+       cannot contain what the track itself has been stretched to fit, so the
+       whole page scrolled sideways by a few pixels on a narrow phone. */
+    min-width: 0;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--sidebar-border);
+  }
+  .brand { margin-bottom: 0; margin-right: 0.5rem; }
+  .brand-name { display: none; }
+  .nav { flex-direction: row; }
+  .nav-item {
+    border-left: none;
+    border-bottom: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    padding: 0.5rem 0.6rem;
+  }
+  .nav-item.active { border-left-color: transparent; border-bottom-color: var(--sidebar-text-active); }
+  .nav-item span:not(.nav-badge) { display: none; }
+  .sidebar-footer { margin-top: 0; margin-left: auto; padding-top: 0; border-top: none; }
+  .theme-toggle span { display: none; }
+  .topbar { padding: 1.2rem 1.1rem 0.9rem; }
+  /* The chip, the sign-out button and New Booking come to about 350px, which
+     is wider than a small phone once the topbar's own padding is counted. Let
+     the row wrap and let the chip give up its width first — it is the one
+     piece here that is only an identity label. */
+  .topbar-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .user-chip { min-width: 0; }
+  .user-meta { min-width: 0; }
+  .user-name, .user-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .view-container { padding: 1.1rem 1.1rem 2.5rem; }
+  .dash-grid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

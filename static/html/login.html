@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign in · Roombase</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="auth-body">
+
+<div class="auth-wrap">
+
+  <div class="auth-pitch">
+    <div class="brand">
+      <span class="brand-mark">RB</span>
+      <span class="brand-name">Roombase</span>
+    </div>
+    <h1>Every room, one schedule.</h1>
+    <p>Book meeting rooms, see live availability, and keep the whole workspace in sync.</p>
+    <ul class="auth-points">
+      <li><span class="ap-dot"></span>Instant booking for anything up to 3 hours</li>
+      <li><span class="ap-dot"></span>Longer sessions and repeating series go to an admin for approval</li>
+      <li><span class="ap-dot"></span>Live conflict checks, so a room is never double-booked</li>
+    </ul>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-mode="login">Sign in</button>
+      <button class="auth-tab" data-mode="register">Create account</button>
+    </div>
+
+    <form id="authForm" autocomplete="on">
+      <div id="displayNameField" class="hidden">
+        <label for="displayName">Full name</label>
+        <input type="text" id="displayName" placeholder="e.g. Roy John" autocomplete="name">
+      </div>
+
+      <label for="username">Username</label>
+      <input type="text" id="username" placeholder="your username" autocomplete="username" required>
+
+      <label for="password">Password</label>
+      <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required>
+      <p class="field-hint" id="passwordHint"></p>
+
+      <p id="authError" class="error" role="alert" aria-live="assertive"></p>
+
+      <button type="submit" class="btn primary auth-submit" id="authSubmit">Sign in</button>
+    </form>
+
+    <p class="auth-foot" id="authFoot">
+      First time here? <button type="button" class="link-btn" data-switch="register">Create an account</button>
+    </p>
+  </div>
+
+</div>
+
+<div class="toast-stack" id="toastStack" role="status" aria-live="polite"></div>
+
+<script src="/js/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roombase</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">RB</span>
+      <span class="brand-name">Roombase</span>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-view="calendar">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="2"/><line x1="3" y1="9.5" x2="21" y2="9.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/></svg>
+        <span>Calendar</span>
+      </button>
+      <button class="nav-item" data-view="rooms">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><rect x="10" y="14" width="4" height="7"/></svg>
+        <span>Rooms</span>
+      </button>
+      <button class="nav-item" data-view="my">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 21c1.4-4 4-6 7.5-6s6.1 2 7.5 6"/></svg>
+        <span>My Bookings</span>
+      </button>
+      <button class="nav-item" data-view="all">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="0.5"/><circle cx="4" cy="12" r="0.5"/><circle cx="4" cy="18" r="0.5"/></svg>
+        <span>All Bookings</span>
+      </button>
+      <button class="nav-item admin-only hidden" data-view="approvals">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M9 12.5l2.2 2.2L15.5 10"/><path d="M12 2.8 4.5 6v6c0 4.4 3.1 7.9 7.5 9.2 4.4-1.3 7.5-4.8 7.5-9.2V6Z"/></svg>
+        <span>Approvals</span>
+        <span class="nav-badge hidden" id="pendingBadge" aria-label="requests awaiting approval">0</span>
+      </button>
+      <button class="nav-item admin-only hidden" data-view="classes">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 7.5 12 3.5l9 4-9 4Z"/><path d="M7 10v5.5c0 1.4 2.2 2.5 5 2.5s5-1.1 5-2.5V10"/><line x1="21" y1="7.5" x2="21" y2="13"/></svg>
+        <span>Classes</span>
+      </button>
+      <button class="nav-item admin-only hidden" data-view="people">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c1.1-3.5 3.4-5.3 6.5-5.3s5.4 1.8 6.5 5.3"/><path d="M16 5.2a3.2 3.2 0 0 1 0 6.2"/><path d="M18.5 14.9c2.2.6 3.5 2.2 4.2 4.6"/></svg>
+        <span>People</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="theme-toggle" id="themeToggle" title="Toggle theme" aria-label="Toggle light and dark theme">
+        <svg aria-hidden="true" focusable="false" class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+        <svg aria-hidden="true" focusable="false" class="icon-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/></svg>
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1 id="viewTitle">Dashboard</h1>
+        <p id="viewSubtitle">Welcome back — here's what's happening today.</p>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="user-chip" id="accountBtn"
+                aria-label="Account settings">
+          <span class="avatar" id="userAvatar">?</span>
+          <span class="user-meta">
+            <span class="user-name" id="userNameLabel">—</span>
+            <span class="user-role" id="userRoleLabel"></span>
+          </span>
+        </button>
+        <button class="icon-btn" id="logoutBtn" title="Sign out" aria-label="Sign out">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M15 17.5V20a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 20V4a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 15 4v2.5"/><polyline points="19 8.5 22.5 12 19 15.5"/><line x1="9.5" y1="12" x2="22" y2="12"/></svg>
+        </button>
+        <button class="btn primary" id="newBookingBtn">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Booking
+        </button>
+      </div>
+    </header>
+
+    <div class="view-container">
+
+      <!-- DASHBOARD -->
+      <section class="view active" id="view-dashboard">
+        <div class="stat-grid" id="statGrid"></div>
+        <div class="dash-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Room availability</h2>
+              <span class="avail-summary" id="availSummary"></span>
+            </div>
+            <div class="room-avail-grid" id="roomAvailGrid"></div>
+            <div class="avail-legend">
+              <span><i class="lg-swatch booking"></i>Booked</span>
+              <span><i class="lg-swatch class"></i>Class</span>
+              <span><i class="lg-swatch now"></i>Now</span>
+              <span class="lg-span" id="availHours"></span>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Your upcoming bookings</h2>
+              <button class="link-btn" data-view-link="my">View all</button>
+            </div>
+            <div id="upcomingList" class="mini-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section class="view" id="view-calendar">
+        <div class="calendar-toolbar">
+          <div class="day-nav">
+            <button class="icon-btn" id="prevDay" title="Previous day" aria-label="Previous day">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button class="btn ghost" id="todayBtn">Today</button>
+            <button class="icon-btn" id="nextDay" title="Next day" aria-label="Next day">
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+            <input type="date" id="calDate">
+          </div>
+        </div>
+        <div class="calendar-scroll" id="calendarScroll">
+          <div class="calendar-grid" id="calendarGrid"></div>
+        </div>
+      </section>
+
+      <!-- ROOMS -->
+      <section class="view" id="view-rooms">
+        <div class="rooms-toolbar">
+          <div class="search-box">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="roomSearch" placeholder="Search rooms or amenities...">
+          </div>
+          <select id="roomCapacityFilter">
+            <option value="0">Any capacity</option>
+            <option value="2">2+ people</option>
+            <option value="4">4+ people</option>
+            <option value="8">8+ people</option>
+            <option value="12">12+ people</option>
+          </select>
+          <button class="btn primary admin-only hidden" id="addRoomBtn">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add room
+          </button>
+        </div>
+        <div class="room-card-grid" id="roomCardGrid"></div>
+      </section>
+
+      <!-- CLASSES (admin) -->
+      <section class="view" id="view-classes">
+        <div class="rooms-toolbar">
+          <div class="search-box">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="classSearch" placeholder="Search classes, rooms or staff...">
+          </div>
+          <select id="classTermFilter">
+            <option value="current">Running now</option>
+            <option value="upcoming">Upcoming terms</option>
+            <option value="past">Finished</option>
+            <option value="">All terms</option>
+          </select>
+          <button class="btn primary" id="addClassBtn">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add class
+          </button>
+        </div>
+        <p class="section-note">
+          A class is stored once as a weekly rule, not as one booking per meeting.
+          It holds its room for the whole term and never appears in the bookings list.
+        </p>
+        <div class="class-list" id="classList"></div>
+      </section>
+
+      <!-- MY BOOKINGS -->
+      <section class="view" id="view-my">
+        <div class="tabs" id="myTabs">
+          <button class="tab active" data-tab="upcoming">Upcoming</button>
+          <button class="tab" data-tab="past">Past</button>
+        </div>
+        <div id="myBookingsList" class="bookings-list"></div>
+      </section>
+
+      <!-- ALL BOOKINGS -->
+      <!-- APPROVALS (admin only) -->
+      <section class="view" id="view-approvals">
+        <div class="approval-intro">
+          <p>Bookings longer than <strong id="limitLabel">3 hours</strong> and every recurring
+             series wait here until you decide. Approving a series accepts all of its dates at once.</p>
+        </div>
+        <div id="approvalsList" class="approvals-list"></div>
+        <div class="panel decided-panel">
+          <div class="panel-head"><h2>Recently decided</h2></div>
+          <div id="decidedList" class="mini-list"></div>
+        </div>
+      </section>
+
+      <!-- PEOPLE (admin only) -->
+      <section class="view" id="view-people">
+        <div class="people-intro">
+          <p>Administrators approve bookings, edit rooms and manage this list.
+             Everyone else books rooms and manages their own bookings.</p>
+        </div>
+        <div class="list-toolbar">
+          <div class="search-box">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="peopleSearch" placeholder="Search people by name or username...">
+          </div>
+          <span class="people-summary" id="peopleSummary"></span>
+        </div>
+        <div id="peopleList" class="people-list"></div>
+      </section>
+
+      <section class="view" id="view-all">
+        <div class="list-toolbar">
+          <div class="search-box">
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="searchInput" placeholder="Search by purpose, room or person...">
+          </div>
+          <select id="filterScope">
+            <option value="upcoming">Upcoming</option>
+            <option value="today">Today</option>
+            <option value="week">Next 7 days</option>
+            <option value="past">Past</option>
+            <option value="">All time</option>
+          </select>
+          <select id="filterRoom">
+            <option value="">All rooms</option>
+          </select>
+          <input type="date" id="filterDate">
+          <label class="mine-toggle">
+            <input type="checkbox" id="filterMine">
+            Mine only
+          </label>
+          <button type="button" id="clearFilters" class="btn ghost">Clear</button>
+        </div>
+        <p class="list-count" id="bookingsCount"></p>
+        <div id="bookingsList" class="bookings-list"></div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="modalOverlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+    <div class="modal-head">
+      <h2 id="formTitle">New Booking</h2>
+      <button class="icon-btn" id="closeModalBtn" aria-label="Close the booking form">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+      </button>
+    </div>
+    <form id="bookingForm">
+      <input type="hidden" id="bookingId">
+
+      <label for="room">Room</label>
+      <select id="room" required></select>
+      <p class="field-hint" id="roomHint"></p>
+
+      <label for="purpose">Title / Purpose</label>
+      <input type="text" id="purpose" placeholder="e.g. Weekly design sync" required>
+
+      <label for="date">Date</label>
+      <input type="date" id="date" required>
+
+      <div class="time-row">
+        <div>
+          <label for="startTime">Start</label>
+          <input type="time" id="startTime" required>
+        </div>
+        <div>
+          <label for="endTime">End</label>
+          <input type="time" id="endTime" required>
+        </div>
+      </div>
+      <div class="duration-quick" id="durationQuick">
+        <button type="button" data-mins="30">30m</button>
+        <button type="button" data-mins="60">1h</button>
+        <button type="button" data-mins="90">1.5h</button>
+        <button type="button" data-mins="120">2h</button>
+      </div>
+
+      <label class="check-row" for="fullDay">
+        <input type="checkbox" id="fullDay">
+        <span>
+          <strong>Book the full day</strong>
+          <span class="check-hint" id="fullDayHint">Reserves the whole working day.
+          An administrator has to approve it.</span>
+        </span>
+      </label>
+
+      <label for="attendees">Attendees</label>
+      <input type="number" id="attendees" min="1" value="1">
+      <p class="field-hint warning hidden" id="capacityWarning"></p>
+
+      <div id="recurrenceGroup">
+        <label for="recurrence">Repeats</label>
+        <select id="recurrence">
+          <option value="none">Does not repeat</option>
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+        </select>
+        <div id="recurrenceUntilWrap" class="hidden">
+          <label for="recurrenceUntil">Repeat until</label>
+          <input type="date" id="recurrenceUntil">
+        </div>
+      </div>
+
+      <label for="notes">Notes <span class="optional">(optional)</span></label>
+      <textarea id="notes" rows="2" placeholder="Anything the room host should know"></textarea>
+
+      <p id="classNotice" class="approval-notice class-notice hidden"></p>
+      <p id="approvalNotice" class="approval-notice hidden"></p>
+      <p id="formError" class="error"></p>
+
+      <div class="form-actions">
+        <button type="button" class="btn ghost" id="cancelEditBtn">Cancel</button>
+        <button type="submit" class="btn primary" id="submitBtn">Book Room</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CLASS MODAL (admin only) -->
+<div class="modal-overlay" id="classModalOverlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="classFormTitle">
+    <div class="modal-head">
+      <h2 id="classFormTitle">Add class</h2>
+      <button class="icon-btn" id="closeClassModalBtn" aria-label="Close the class form">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+      </button>
+    </div>
+    <form id="classForm">
+      <input type="hidden" id="classEditId">
+
+      <label for="classTitle">Class</label>
+      <input type="text" id="classTitle" placeholder="e.g. Data Structures" required>
+
+      <label for="classInstructor">Taken by <span class="optional">(optional)</span></label>
+      <input type="text" id="classInstructor" placeholder="e.g. Dr Menon">
+
+      <label for="classRoom">Room</label>
+      <select id="classRoom"></select>
+
+      <label>Meetings</label>
+      <div class="slot-editor" id="classSlots"></div>
+      <button type="button" class="btn ghost slot-add" id="addSlotBtn">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add a meeting
+      </button>
+      <p class="field-hint">Each meeting has its own day and hours — a class need
+      not run at the same time all week, and may meet twice on one day.</p>
+
+      <div class="time-row">
+        <div>
+          <label for="classTermStart">Term starts</label>
+          <input type="date" id="classTermStart" required>
+        </div>
+        <div>
+          <label for="classTermEnd">Term ends</label>
+          <input type="date" id="classTermEnd" required>
+        </div>
+      </div>
+      <p class="field-hint" id="classMeetingCount"></p>
+
+      <p id="classFormError" class="error"></p>
+
+      <div class="form-actions">
+        <button type="button" class="btn danger-outline hidden" id="deleteClassBtn">Remove class</button>
+        <span class="action-spacer"></span>
+        <button type="button" class="btn ghost" id="cancelClassBtn">Cancel</button>
+        <button type="submit" class="btn primary" id="classSubmitBtn">Add class</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="roomModalOverlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="roomFormTitle">
+    <div class="modal-head">
+      <h2 id="roomFormTitle">Add room</h2>
+      <button class="icon-btn" id="closeRoomModalBtn" aria-label="Close the room form">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></svg>
+      </button>
+    </div>
+    <form id="roomForm">
+      <input type="hidden" id="roomEditId">
+
+      <label for="roomName">Room name</label>
+      <input type="text" id="roomName" placeholder="e.g. Conference Room A" required>
+
+      <label for="roomCode">Room code</label>
+      <input type="text" id="roomCode" placeholder="made from the name" maxlength="24">
+      <p class="field-hint" id="roomCodeHint">Letters, numbers, dash and underscore. This is what bookings point at, so it cannot change later.</p>
+
+      <label for="roomFloor">Floor</label>
+      <input type="text" id="roomFloor" placeholder="e.g. 2nd Floor" required>
+
+      <div class="time-row">
+        <div>
+          <label for="roomCapacity">Seats</label>
+          <input type="number" id="roomCapacity" min="1" max="500" value="4" required>
+        </div>
+        <div>
+          <label for="roomSort">Order</label>
+          <input type="number" id="roomSort" min="0" value="0">
+        </div>
+      </div>
+
+      <label for="roomAmenities">Amenities</label>
+      <input type="text" id="roomAmenities" placeholder="Projector, Whiteboard, Video Conf">
+      <p class="field-hint">Separate each one with a comma.</p>
+
+      <label for="roomColor">Colour</label>
+      <input type="color" id="roomColor" value="#1c4b73">
+      <p class="field-hint">Identifies the room on its keyplate and in the calendar.</p>
+
+      <label class="check-row" for="roomActive">
+        <input type="checkbox" id="roomActive" checked>
+        <span>
+          <strong>Open for booking</strong>
+          <span class="check-hint">Clear this to take the room out of service. Bookings already
+          on the books are kept — only new ones are refused.</span>
+        </span>
+      </label>
+
+      <div class="room-preview" id="roomPreview"></div>
+
+      <p id="roomFormError" class="error"></p>
+
+      <div class="form-actions">
+        <button type="button" class="btn danger-outline hidden" id="deleteRoomBtn">Delete room</button>
+        <span class="action-spacer"></span>
+        <button type="button" class="btn ghost" id="cancelRoomBtn">Cancel</button>
+        <button type="submit" class="btn primary" id="roomSubmitBtn">Add room</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ACCOUNT -->
+<div class="modal-overlay" id="accountModalOverlay" aria-hidden="true">
+  <div class="modal account-modal" role="dialog" aria-modal="true"
+       aria-labelledby="accountTitle">
+    <div class="modal-head">
+      <h2 id="accountTitle">Your account</h2>
+      <button class="icon-btn" id="closeAccountBtn" aria-label="Close account settings">
+        <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form id="passwordForm" autocomplete="off">
+      <p class="account-identity">
+        Signed in as <strong id="accountName">—</strong>
+        <span id="accountRole" class="account-role"></span>
+      </p>
+
+      <h3 class="account-heading">Change your password</h3>
+
+      <label for="currentPassword">Current password</label>
+      <input type="password" id="currentPassword" autocomplete="current-password" required>
+
+      <label for="newPassword">New password</label>
+      <input type="password" id="newPassword" autocomplete="new-password" required>
+      <p class="field-hint">At least 8 characters. Not your username, and not a
+        password everyone else uses.</p>
+
+      <label for="repeatPassword">Repeat new password</label>
+      <input type="password" id="repeatPassword" autocomplete="new-password" required>
+
+      <p id="passwordError" class="error" role="alert" aria-live="assertive"></p>
+
+      <div class="form-actions">
+        <button type="button" class="btn ghost" id="cancelAccountBtn">Close</button>
+        <button type="submit" class="btn primary" id="passwordSubmitBtn">Change password</button>
+      </div>
+    </form>
+
+    <div class="account-section">
+      <h3 class="account-heading">Other sessions</h3>
+      <p class="field-hint">Signed in somewhere you no longer trust — a shared
+        machine, a browser you have left behind? This closes every session
+        except this one. Changing your password does it too.</p>
+      <button type="button" class="btn danger-outline" id="logoutAllBtn">Sign out everywhere else</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack" role="status" aria-live="polite"
+     aria-atomic="false"></div>
+
+<script src="/js/script.js"></script>
+</body>
+</html>
